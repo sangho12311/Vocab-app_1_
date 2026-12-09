@@ -17,7 +17,7 @@
 <table><thead><tr><th>화면</th><th>조합</th><th>결과</th></tr></thead><tbody id="out"></tbody></table>
 <div id="stage"></div>
 <script type="module">
-const FX = 'tests/fixtures/long-words.json';
+const FX = new URLSearchParams(location.search).get('fx') || 'tests/fixtures/long-words.json';
 const SCREENS = [
   ['home', 'screen=home'],
   ['stats', 'screen=stats'],

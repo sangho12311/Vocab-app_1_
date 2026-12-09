@@ -1,0 +1,72 @@
+[
+ {
+  "id": 1,
+  "level": 1,
+  "word": "responsibility",
+  "pos": "noun",
+  "meaning": "책임",
+  "sentence": "Taking care of the dog is your responsibility.",
+  "answer": "responsibility",
+  "translation": "강아지를 돌보는 것은 네 책임이야."
+ },
+ {
+  "id": 2,
+  "level": 1,
+  "word": "disappointment",
+  "pos": "noun",
+  "meaning": "실망",
+  "sentence": "The movie was a big disappointment.",
+  "answer": "disappointment",
+  "translation": "그 영화는 큰 실망이었다."
+ },
+ {
+  "id": 3,
+  "level": 1,
+  "word": "advertisement",
+  "pos": "noun",
+  "meaning": "광고",
+  "sentence": "I saw an advertisement for a new phone.",
+  "answer": "advertisement",
+  "translation": "나는 새 휴대폰 광고를 보았다."
+ },
+ {
+  "id": 4,
+  "level": 1,
+  "word": "benefit",
+  "pos": "noun",
+  "meaning": "이익, 혜택",
+  "sentence": "Exercise has many health benefits for children and a big benefit for adults too.",
+  "answer": "benefit",
+  "translation": "운동은 아이들에게 건강상 많은 이점이 있고 어른에게도 큰 혜택이 된다."
+ },
+ {
+  "id": 5,
+  "level": 1,
+  "word": "reflect",
+  "pos": "verb",
+  "meaning": "반사하다, 반영하다",
+  "sentence": "The lake reflects the mountains like a mirror, and water can reflect light.",
+  "answer": "reflect",
+  "translation": "호수는 거울처럼 산을 비추고, 물은 빛을 반사할 수 있다."
+ },
+ {
+  "id": 6,
+  "level": 1,
+  "word": "cent",
+  "pos": "noun",
+  "meaning": "센트 (1달러의 100분의 1)",
+  "sentence": "I don't have a single cent.",
+  "answer": "cent",
+  "translation": "나는 한 푼도 없다."
+ },
+ {
+  "id": 7,
+  "level": 1,
+  "word": "bay",
+  "pos": "noun",
+  "meaning": "만 (바다가 육지로 들어온 곳)",
+  "sentence": "We swam in the calm bay.",
+  "answer": "bay",
+  "translation": "우리는 잔잔한 만에서 수영했다."
+ }
+]
