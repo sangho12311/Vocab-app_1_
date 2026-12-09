@@ -1,0 +1,6 @@
+{
+  "name": "vocab-bear",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" }
+}
