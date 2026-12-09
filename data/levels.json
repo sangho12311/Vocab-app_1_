@@ -1,0 +1,12 @@
+[
+  { "level": 1, "name": "기초 생활" },
+  { "level": 2, "name": "일상 회화" },
+  { "level": 3, "name": "중학 수준" },
+  { "level": 4, "name": "고등 기본" },
+  { "level": 5, "name": "수능" },
+  { "level": 6, "name": "수능 심화" },
+  { "level": 7, "name": "토익" },
+  { "level": 8, "name": "대학 교양" },
+  { "level": 9, "name": "고급 독해" },
+  { "level": 10, "name": "원어민 수준" }
+]
