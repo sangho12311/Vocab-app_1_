@@ -8,6 +8,7 @@ import * as study from './study.js';
 import * as stats from './stats.js';
 import * as settings from './settings.js';
 import * as onboarding from './onboarding.js';
+import { setupUpdates } from './update.js';
 
 const SCREENS = { home, study, stats, settings, onboarding };
 const TABBED = new Set(['home', 'stats', 'settings']);
@@ -73,6 +74,7 @@ async function start() {
     ctx.state = await loadState();
   }
   applyTheme();
+  if (!FIXTURE) setupUpdates(ctx);
   tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) ctx.go(b.dataset.go); });
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'visible' && ctx.state.onboarded && ctx.state.day.date !== ctx.today()) {

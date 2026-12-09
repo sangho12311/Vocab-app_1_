@@ -4,7 +4,7 @@ import { ensureDay } from '../core/queue.js';
 
 const KINDS = [['choice', '고르기'], ['write', '쓰기'], ['listen', '듣기']];
 
-async function exportBackup(ctx) {
+export async function exportBackup(ctx) {
   const { filename, json } = toBackup(ctx.state);
   const file = new File([json], filename, { type: 'application/json' });
   try {
