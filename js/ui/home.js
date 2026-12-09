@@ -1,8 +1,17 @@
 import { mascot } from './bear.js';
-import { newWordsPaused, remainingNew, BACKLOG_LIMIT } from '../core/queue.js';
+import { newWordsPaused, remainingNew, nextLearn, BACKLOG_LIMIT } from '../core/queue.js';
 import { memorizedCount, streak, daysSinceBackup, GOAL } from '../core/stats.js';
 
 const fmt = (n) => n.toLocaleString('ko-KR');
+
+// "⏰ 10분 뒤에 3개를 다시 볼 거예요" — same-day reviews still waiting (shared with the done screen).
+export function laterNote(state) {
+  const l = nextLearn(state);
+  if (!l) return '';
+  const min = Math.ceil((l.at - Date.now()) / 60000);
+  const when = min <= 0 ? '지금' : min >= 60 ? `${Math.round(min / 60)}시간 뒤` : `${min}분 뒤`;
+  return `<p class="notice small">⏰ 오늘 배운 단어 ${fmt(l.count)}개를 다시 볼 거예요. 다음 차례는 ${when}예요.</p>`;
+}
 
 export function render(root, ctx) {
   const { state } = ctx;
@@ -31,6 +40,7 @@ export function render(root, ctx) {
         <div class="stat"><span class="muted small">새 단어</span><b>${fmt(state.day.newDone)} / ${fmt(goal)}</b></div>
       </div>
       ${paused ? `<p class="notice small">밀린 복습이 ${BACKLOG_LIMIT}개를 넘어서 새 단어를 잠시 쉬고 있어요. 복습을 먼저 해요!</p>` : ''}
+      ${laterNote(state)}
       ${noWords ? '<p class="notice small">새 단어 묶음을 기다리는 중이에요. 다음 업데이트 때 추가돼요.</p>' : ''}
     </section>
     <section class="card stack">

@@ -2,7 +2,7 @@
 import { loadState, saveState } from '../db.js';
 import { defaultState } from '../core/state.js';
 import { todayKey } from '../core/date.js';
-import { ensureDay } from '../core/queue.js';
+import { ensureDay, pullDue } from '../core/queue.js';
 import * as home from './home.js';
 import * as study from './study.js';
 import * as stats from './stats.js';
@@ -37,6 +37,7 @@ export const ctx = {
   },
   go(name, p = {}) {
     const screen = SCREENS[name];
+    ctx.screen = name;
     tabs.hidden = !TABBED.has(name);
     root.classList.toggle('no-tabs', !TABBED.has(name));
     for (const b of tabs.querySelectorAll('button')) {
@@ -45,10 +46,13 @@ export const ctx = {
     window.scrollTo(0, 0);
     screen.render(root, ctx, p);
   },
-  // Rebuild the day's queue when the local date changed (also called when returning to the app).
+  // Rebuild the day's queue when the local date changed, and pull in same-day reviews that are due
+  // (also called when returning to the app). Returns true if anything changed.
   async refreshDay() {
-    const next = ensureDay(ctx.state, ctx.available(), ctx.today());
-    if (next !== ctx.state) await ctx.commit(next);
+    const next = pullDue(ensureDay(ctx.state, ctx.available(), ctx.today()), Date.now());
+    if (next === ctx.state) return false;
+    await ctx.commit(next);
+    return true;
   },
 };
 
@@ -78,10 +82,9 @@ async function start() {
   if (!FIXTURE) setupUpdates(ctx);
   tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) ctx.go(b.dataset.go); });
   document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState === 'visible' && ctx.state.onboarded && ctx.state.day.date !== ctx.today()) {
-      await ctx.refreshDay();
-      if (!tabs.hidden) ctx.go('home');
-    }
+    if (document.visibilityState !== 'visible' || !ctx.state.onboarded) return;
+    const newDay = ctx.state.day.date !== ctx.today();
+    if (await ctx.refreshDay() && (newDay ? !tabs.hidden : ctx.screen === 'home')) ctx.go('home');
   });
   if (!ctx.state.onboarded) return ctx.go('onboarding');
   await ctx.refreshDay();

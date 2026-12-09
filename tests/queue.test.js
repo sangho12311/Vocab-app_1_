@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ensureDay, newWordsPaused, addMore, requeue, nextItem, popItem, remainingNew, BACKLOG_LIMIT } from '../js/core/queue.js';
+import { ensureDay, newWordsPaused, addMore, requeue, nextItem, popItem, remainingNew, BACKLOG_LIMIT, pullDue, nextLearn, skipKnown, newBatch, orderBatch } from '../js/core/queue.js';
 
 const T = '2026-12-09';
 const ids = (n, from = 1) => Array.from({ length: n }, (_, i) => from + i);
@@ -111,4 +111,55 @@ test('popItem removes the answered item even if the queue was rebuilt in between
   t = popItem(t, fresh);
   assert.ok(!t.day.queue.some((x) => x.id === fresh.id), 'answered new word leaves the rebuilt queue');
   assert.equal(t.day.queue.length, 1);
+});
+
+const NOW = new Date(2026, 11, 9, 12, 0).getTime();
+const learning = (dueAt, stage = 0) => ({ ...card(T), step: 0, learn: stage, dueAt });
+
+test('same-day reviews join the front of the queue once due', () => {
+  let s = ensureDay(base({}, 2), ids(2), T);
+  s = { ...s, cards: { 7: learning(NOW - 1), 8: learning(NOW + 60000), 9: learning(NOW - 5) } };
+  s = pullDue(s, NOW);
+  assert.deepEqual(s.day.queue.map((x) => x.id), [9, 7, 1, 2]);
+  assert.equal(pullDue(s, NOW), s, 'already queued: no change');
+});
+
+test('ensureDay leaves same-day reviews to pullDue', () => {
+  const s = ensureDay(base({ 7: learning(NOW) }, 0), [], '2026-12-10');
+  assert.deepEqual(s.day.queue, []);
+  assert.equal(newWordsPaused(s, '2026-12-10'), false);
+});
+
+test('nextLearn reports pending same-day reviews', () => {
+  const s = { ...base({ 7: learning(NOW + 5000), 8: learning(NOW + 9000), 9: card(T) }) };
+  assert.deepEqual(nextLearn(s), { count: 2, at: NOW + 5000 });
+  assert.equal(nextLearn(base()), null);
+});
+
+test('skipKnown marks the word and brings in a replacement new word', () => {
+  let s = ensureDay(base({}, 2), ids(5), T);
+  s = skipKnown(s, nextItem(s), ids(5), T);
+  assert.equal(s.cards[1].known, true);
+  assert.equal(s.day.newDone, 0, 'known words do not count toward the goal');
+  assert.deepEqual(s.day.queue.map((x) => x.id), [2, 3]);
+  assert.equal(s.day.queue[1].isNew, true);
+});
+
+test('newBatch takes up to 5 leading unseen new words', () => {
+  const s = ensureDay(base({ 50: card(T) }, 8), ids(8), T);
+  assert.deepEqual(newBatch(s.day.queue, new Set()), []);
+  const q = s.day.queue.slice(1);
+  assert.deepEqual(newBatch(q, new Set()), [1, 2, 3, 4, 5]);
+  assert.deepEqual(newBatch(q, new Set([1])), []);
+  assert.deepEqual(newBatch(q.slice(6), new Set()), [7, 8]);
+});
+
+test('orderBatch shuffles the batch to the front, never quizzing the last shown word first', () => {
+  for (let i = 0; i < 50; i++) {
+    const s = orderBatch(ensureDay(base({}, 7), ids(7), T), [1, 2, 3, 4, 5]);
+    const head = s.day.queue.slice(0, 5).map((x) => x.id);
+    assert.notEqual(head[0], 5);
+    assert.deepEqual([...head].sort(), [1, 2, 3, 4, 5]);
+    assert.deepEqual(s.day.queue.slice(5).map((x) => x.id), [6, 7]);
+  }
 });

@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every update: the app then shows "새 버전이 있어요".
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/db.js', 'js/tts.js',

@@ -1,4 +1,5 @@
-// Study session: intro card -> quiz (six modes) -> feedback -> next; done screen at the end.
+// Study session: new words are shown 5 at a time, then quizzed shuffled (six modes) -> feedback -> next.
+// Correct answers move on by themselves; same-day reviews are pulled in as they come due.
 import { mascot } from './bear.js';
 import { openSheet, esc } from './sheet.js';
 import { speak } from '../tts.js';
@@ -7,7 +8,8 @@ import { MODES, KIND, LISTEN, pickMode } from '../core/modes.js';
 import { writeHint, CHOICE_HINT_MAX, WRITE_HINT_MAX } from '../core/hints.js';
 import { gradeTyped, expectedAnswer } from '../core/grade.js';
 import { pickDistractors, shuffle, matchCase } from '../core/choices.js';
-import { nextItem, popItem, requeue, addMore, remainingNew } from '../core/queue.js';
+import { nextItem, popItem, requeue, addMore, remainingNew, pullDue, skipKnown, newBatch, orderBatch } from '../core/queue.js';
+import { laterNote } from './home.js';
 import { splitSentence } from '../core/sentence.js';
 import { fit } from './fit.js';
 
@@ -22,9 +24,12 @@ const REPORT_REASONS = [
 const CHEERS = ['괜찮아요, 다음엔 맞힐 거예요!', '틀려도 괜찮아요. 다시 나올 때 기억날 거예요!', '아깝다! 한 번 더 보면 기억나요.'];
 const PRAISES = ['정답이에요! 🍯', '잘했어요! 🍯', '완벽해요! 🍯'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const AUTO_NEXT_MS = 700;
 
 export function render(root, ctx, params = {}) {
   let s = null; // current item view-state
+  const seen = new Set(); // new words already introduced this session
+  let batch = null; // { ids, i }: new words being introduced
 
   const blank = (answer, content, filled = false) =>
     `<span class="blank fit${filled ? ' filled' : ''}" style="--w:${answer.length + 1}ch">${content ? esc(content) : '&nbsp;'}</span>`;
@@ -59,22 +64,48 @@ export function render(root, ctx, params = {}) {
     if (bubble) bubble.textContent = '고마워요! 다음 업데이트 때 고칠게요.';
   }
 
-  function showNext() {
+  async function showNext() {
+    const pulled = pullDue(ctx.state, Date.now());
+    if (pulled !== ctx.state) await ctx.commit(pulled);
     const item = nextItem(ctx.state);
     if (!item) return renderDone();
     const word = ctx.words.get(item.id);
-    if (!word) { ctx.commit(popItem(ctx.state)); return showNext(); } // word data removed: skip
+    if (!word) { await ctx.commit(popItem(ctx.state)); return showNext(); } // word data removed: skip
     s = { item, word, card: ctx.state.cards[item.id], doneCount: s?.doneCount ?? 0, hint: 0, result: null };
-    if (item.isNew && !item.practice) renderIntro(); else startQuiz();
+    if (item.isNew && !item.practice && !seen.has(item.id)) {
+      batch = { ids: newBatch(ctx.state.day.queue, seen), i: 0 };
+      return renderIntro();
+    }
+    startQuiz();
+  }
+
+  async function nextIntro() {
+    if (batch.i < batch.ids.length) {
+      const id = batch.ids[batch.i];
+      s = { ...s, item: ctx.state.day.queue.find((x) => x.id === id && x.isNew && !x.practice), word: ctx.words.get(id), card: undefined };
+      return renderIntro();
+    }
+    const ids = batch.ids;
+    batch = null;
+    await ctx.commit(orderBatch(ctx.state, ids));
+    showNext();
+  }
+
+  async function knowIt() {
+    await ctx.commit(skipKnown(ctx.state, s.item, ctx.available(), ctx.today()));
+    batch.ids.splice(batch.i, 1);
+    nextIntro();
   }
 
   function renderIntro() {
     const w = s.word;
+    const { i, ids } = batch;
+    const last = i === ids.length - 1;
     root.innerHTML = `
       ${progress()}
-      ${mascot('happy', '새 단어예요! 소리 내어 읽어 봐요.')}
+      ${mascot('happy', i === 0 && ids.length > 1 ? `새 단어 ${ids.length}개를 먼저 보고, 섞어서 퀴즈를 풀어요!` : '소리 내어 읽어 봐요.')}
       <section class="card stack">
-        <div class="row between"><span class="chip">새 단어</span>${reportBtn}</div>
+        <div class="row between"><span class="chip">새 단어 ${i + 1}/${ids.length}</span>${reportBtn}</div>
         <p class="word-title fit">${w.emoji ? `${w.emoji} ` : ''}${esc(w.word)}</p>
         <p><span class="muted small">${POS_KO[w.pos] || esc(w.pos)}</span> <b>${esc(w.meaning)}</b></p>
         <p class="sentence fit">${esc(w.sentence)}</p>
@@ -86,10 +117,12 @@ export function render(root, ctx, params = {}) {
         </div>
       </section>
       <div class="grow"></div>
-      <button class="btn primary block" data-go-quiz>퀴즈 풀기</button>`;
+      <button class="btn block" data-known>👍 이미 알아요</button>
+      <button class="btn primary block" data-intro-next>${last ? '퀴즈 시작' : '다음 단어'}</button>`;
     bind();
     fit(root);
-    root.querySelector('[data-go-quiz]').onclick = () => startQuiz();
+    root.querySelector('[data-known]').onclick = knowIt;
+    root.querySelector('[data-intro-next]').onclick = () => { seen.add(w.id); batch.i++; nextIntro(); };
   }
 
   function startQuiz(forceMode) {
@@ -200,7 +233,7 @@ export function render(root, ctx, params = {}) {
     let next = {
       ...ctx.state,
       log: [...ctx.state.log, entry],
-      cards: { ...ctx.state.cards, [item.id]: applyAnswer(card, { correct, hintUsed: s.hint > 0, practice: item.practice }, ctx.today()) },
+      cards: { ...ctx.state.cards, [item.id]: applyAnswer(card, { correct, hintUsed: s.hint > 0, practice: item.practice }, ctx.today(), Date.now()) },
     };
     next = popItem(next, item);
     if (!correct) next = requeue(next, item.id);
@@ -212,12 +245,24 @@ export function render(root, ctx, params = {}) {
   function renderFeedback(w) {
     const { correct, given, revealed } = s.result;
     const target = expectedAnswer(w, s.mode);
+    if (correct) { // quick flash, then on to the next question by itself
+      root.innerHTML = `
+        ${progress()}
+        ${mascot('happy', pick(PRAISES))}
+        <section class="feedback good stack" role="status" data-auto>
+          <p class="big fit">${esc(w.word)}</p>
+          <p>${esc(w.meaning)}</p>
+        </section>`;
+      fit(root);
+      setTimeout(() => { if (root.querySelector('[data-auto]')) { s.disabled = null; showNext(); } }, AUTO_NEXT_MS);
+      return;
+    }
     root.innerHTML = `
       ${progress()}
-      ${mascot(correct ? 'happy' : 'cheer', correct ? pick(PRAISES) : pick(CHEERS))}
-      <section class="feedback ${correct ? 'good' : 'bad'} stack" role="status">
-        <p class="big">${correct ? '정답이에요!' : revealed ? '정답을 확인해요' : '아쉬워요'}</p>
-        ${!correct && given ? `<p>내 답: <s>${esc(given)}</s></p>` : ''}
+      ${mascot('cheer', pick(CHEERS))}
+      <section class="feedback bad stack" role="status">
+        <p class="big">${revealed ? '정답을 확인해요' : '아쉬워요'}</p>
+        ${given ? `<p>내 답: <s>${esc(given)}</s></p>` : ''}
         <p>정답: <b class="hint-text">${esc(target)}</b></p>
       </section>
       <section class="card stack">
@@ -249,6 +294,7 @@ export function render(root, ctx, params = {}) {
       <section class="card stack center">
         <p class="big">${goalMet ? '목표 달성!' : '오늘 할 일 끝!'}</p>
         <p class="muted">오늘 새 단어 ${st.day.newDone}개를 배웠어요.</p>
+        ${laterNote(st)}
         ${left === 0 ? '<p class="notice small">새 단어 묶음을 기다리는 중이에요. 다음 업데이트 때 추가돼요.</p>' : ''}
       </section>
       <div class="grow"></div>
@@ -270,7 +316,7 @@ export function render(root, ctx, params = {}) {
       await ctx.commit({ ...ctx.state, day: { ...ctx.state.day, queue: [{ id, isNew: params.phase === 'intro', practice: false }, ...q] } });
     }
     if (params.phase === 'done') return renderDone();
-    showNext();
+    await showNext();
     if (params.phase && params.phase !== 'intro' && s?.item.isNew && !s.result && !s.mode) startQuiz();
     for (let i = 0; i < Number(params.hint || 0); i++) useHint();
     if (params.phase === 'feedback') answer(params.correct === '1', params.correct === '1' ? null : 'wrong');
