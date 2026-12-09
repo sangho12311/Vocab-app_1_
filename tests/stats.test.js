@@ -54,6 +54,11 @@ test('eta from 14-day new-word pace', () => {
   assert.equal(eta(cards, log, T), addDays(T, 320 + 55));
 });
 
+test('eta is null with fewer than 3 study days of new words', () => {
+  const log = [e(T, { step: -1 }), e(T, { step: -1 }), e(addDays(T, -1), { step: -1 })];
+  assert.equal(eta({ 1: {}, 2: {}, 3: {} }, log, T), null);
+});
+
 test('eta is null without recent new words', () => {
   assert.equal(eta({}, [], T), null);
 });

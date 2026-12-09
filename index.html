@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff9f5a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="살구곰">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>살구 곰 영단어</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="app" aria-live="polite"></main>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-go="home"><span aria-hidden="true">🏠</span>홈</button>
+    <button data-go="stats"><span aria-hidden="true">📊</span>통계</button>
+    <button data-go="settings"><span aria-hidden="true">⚙️</span>설정</button>
+  </nav>
+  <script type="module" src="js/ui/app.js"></script>
+</body>
+</html>

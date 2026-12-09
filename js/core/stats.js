@@ -43,10 +43,15 @@ export function streak(log, today) {
 
 export const memorizedCount = (cards) => Object.values(cards).filter((c) => c.memorized).length;
 
+const MIN_DAYS_FOR_ETA = 3;
+
+// Pace = new words per day over the last 14 days (or since the first study day, if more recent).
 export function eta(cards, log, today) {
   const from = addDays(today, -13);
-  const newPerDay = log.filter((x) => x[6] === -1 && !x[7] && dayOf(x) >= from && dayOf(x) <= today).length / 14;
-  if (!newPerDay) return null;
+  const recent = log.filter((x) => x[6] === -1 && !x[7] && dayOf(x) >= from && dayOf(x) <= today);
+  if (new Set(recent.map(dayOf)).size < MIN_DAYS_FOR_ETA) return null;
+  const first = log.reduce((m, x) => (dayOf(x) < m ? dayOf(x) : m), today);
+  const newPerDay = recent.length / Math.min(14, daysBetween(first, today) + 1);
   const left = Math.max(0, GOAL - Object.keys(cards).length);
   return addDays(today, Math.ceil(left / newPerDay) + DAYS_TO_MEMORIZE);
 }
