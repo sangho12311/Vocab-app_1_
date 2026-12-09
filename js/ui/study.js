@@ -9,6 +9,7 @@ import { gradeTyped, expectedAnswer } from '../core/grade.js';
 import { pickDistractors, shuffle } from '../core/choices.js';
 import { nextItem, popItem, requeue, addMore, remainingNew } from '../core/queue.js';
 import { splitSentence } from '../core/sentence.js';
+import { fit } from './fit.js';
 
 const POS_KO = { noun: '명사', verb: '동사', adj: '형용사', adv: '부사', prep: '전치사', conj: '접속사', pron: '대명사', int: '감탄사' };
 const OPTION_FIELD = { blankChoice: 'answer', meaningChoice: 'meaning', listenChoice: 'word' };
@@ -26,10 +27,10 @@ export function render(root, ctx, params = {}) {
   let s = null; // current item view-state
 
   const blank = (answer, content, filled = false) =>
-    `<span class="blank${filled ? ' filled' : ''}" style="--w:${answer.length + 1}ch">${content ? esc(content) : '&nbsp;'}</span>`;
+    `<span class="blank fit${filled ? ' filled' : ''}" style="--w:${answer.length + 1}ch">${content ? esc(content) : '&nbsp;'}</span>`;
   const sentenceHTML = (w, content, filled) => {
     const [a, b] = splitSentence(w.sentence, w.answer);
-    return `<p class="sentence">${esc(a)}${blank(w.answer, content, filled)}${esc(b)}</p>`;
+    return `<p class="sentence fit">${esc(a)}${blank(w.answer, content, filled)}${esc(b)}</p>`;
   };
   const progress = () => {
     const done = s.doneCount;
@@ -74,9 +75,9 @@ export function render(root, ctx, params = {}) {
       ${mascot('happy', '새 단어예요! 소리 내어 읽어 봐요.')}
       <section class="card stack">
         <div class="row between"><span class="chip">새 단어</span>${reportBtn}</div>
-        <p class="word-title">${w.emoji ? `${w.emoji} ` : ''}${esc(w.word)}</p>
+        <p class="word-title fit">${w.emoji ? `${w.emoji} ` : ''}${esc(w.word)}</p>
         <p><span class="muted small">${POS_KO[w.pos] || esc(w.pos)}</span> <b>${esc(w.meaning)}</b></p>
-        <p class="sentence">${esc(w.sentence)}</p>
+        <p class="sentence fit">${esc(w.sentence)}</p>
         <p class="translation">${esc(w.translation)}</p>
         <div class="tools">
           <button class="chip" data-say="word">🔊 단어</button>
@@ -87,6 +88,7 @@ export function render(root, ctx, params = {}) {
       <div class="grow"></div>
       <button class="btn primary block" data-go-quiz>퀴즈 풀기</button>`;
     bind();
+    fit(root);
     root.querySelector('[data-go-quiz]').onclick = () => startQuiz();
   }
 
@@ -108,19 +110,26 @@ export function render(root, ctx, params = {}) {
 
   function promptHTML() {
     const w = s.word;
-    // Letter hints stay visible once given (hint 3 adds the meaning below).
-    const shown = KIND[s.mode] === 'write' && s.hint > 0 ? writeHint(expectedAnswer(w, s.mode), Math.min(s.hint, 2), w.meaning).text : '';
+    // Letter hints stay visible once given: first letter in the blank, the letter-count pattern on its own
+    // line (it can be long, so it may wrap between letters but never sits inside the one-line blank).
+    const write = KIND[s.mode] === 'write';
+    const ans = expectedAnswer(w, s.mode);
+    const first = write && s.hint >= 1 ? writeHint(ans, 1, w.meaning).text : '';
+    const pattern = write && s.hint >= 2 ? writeHint(ans, 2, w.meaning).text : '';
+    const patternRow = pattern ? `<p>힌트: <span class="hint-text">${esc(pattern)}</span></p>` : '';
     switch (s.mode) {
-      case 'blankChoice': case 'blankWrite':
-        return `${sentenceHTML(w, shown)}<p class="translation">${esc(w.translation)}</p>`;
+      case 'blankChoice':
+        return `${sentenceHTML(w, '')}<p class="translation">${esc(w.translation)}</p>`;
+      case 'blankWrite':
+        return `${sentenceHTML(w, first)}${patternRow}<p class="translation">${esc(w.translation)}</p>`;
       case 'meaningChoice':
-        return `<p class="word-title">${esc(w.word)}</p><div class="tools"><button class="chip" data-say="word">🔊 단어 듣기</button></div>`;
+        return `<p class="word-title fit">${esc(w.word)}</p><div class="tools"><button class="chip" data-say="word">🔊 단어 듣기</button></div>`;
       case 'listenChoice':
         return `<p class="muted">소리를 듣고 알맞은 단어를 골라요.</p><div class="tools"><button class="chip" data-say="word">🔊 다시 듣기</button><button class="chip" data-say="word" data-slow>🐢 느리게</button></div>`;
       case 'meaningWrite':
-        return `<p class="muted small">이 뜻의 영어 단어를 써요 (${POS_KO[w.pos] || esc(w.pos)})</p><p class="big">${esc(w.meaning)}</p>${shown ? `<p>힌트: <span class="hint-text">${esc(shown)}</span></p>` : ''}`;
+        return `<p class="muted small">이 뜻의 영어 단어를 써요 (${POS_KO[w.pos] || esc(w.pos)})</p><p class="big">${esc(w.meaning)}</p>${patternRow || (first ? `<p>힌트: <span class="hint-text">${esc(first)}</span></p>` : '')}`;
       case 'dictation':
-        return `<p class="muted small">문장을 듣고 빈칸을 채워요.</p>${sentenceHTML(w, shown)}<div class="tools"><button class="chip" data-say="sentence">🔊 다시 듣기</button><button class="chip" data-say="sentence" data-slow>🐢 느리게</button></div>`;
+        return `<p class="muted small">문장을 듣고 빈칸을 채워요.</p>${sentenceHTML(w, first)}${patternRow}<div class="tools"><button class="chip" data-say="sentence">🔊 다시 듣기</button><button class="chip" data-say="sentence" data-slow>🐢 느리게</button></div>`;
     }
     return '';
   }
@@ -139,7 +148,7 @@ export function render(root, ctx, params = {}) {
         ${meaningHint}
       </section>
       ${choice
-        ? `<div class="choices">${s.options.map((o, i) => `<button class="opt" data-opt="${i}" ${s.disabled?.has(o) ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`
+        ? `<div class="choices">${s.options.map((o, i) => `<button class="opt fit" data-opt="${i}" ${s.disabled?.has(o) ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`
         : `<form class="stack" data-form>
              <input class="answer-input" name="a" aria-label="정답 입력" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
              <button class="btn primary block" type="submit">확인</button>
@@ -149,9 +158,9 @@ export function render(root, ctx, params = {}) {
         <button class="chip" data-silent aria-pressed="${silent}">${silent ? '🔇 소리 없이 켜짐' : '🔈 소리 없이'}</button>
       </div>`;
     bind();
+    fit(root);
     if (choice) {
       root.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => answer(s.options[b.dataset.opt] === s.correctOption, s.options[b.dataset.opt])));
-      fitChoices();
     } else {
       const form = root.querySelector('[data-form]');
       const input = form.elements.a;
@@ -164,14 +173,6 @@ export function render(root, ctx, params = {}) {
     }
     root.querySelector('[data-hint]').onclick = useHint;
     root.querySelector('[data-silent]').onclick = toggleSilent;
-  }
-
-  // Long options get one per row instead of being squeezed (spec 5.11.1).
-  function fitChoices() {
-    requestAnimationFrame(() => {
-      const box = root.querySelector('.choices');
-      if (box && [...box.children].some((b) => b.scrollWidth > b.clientWidth + 1)) box.classList.add('one-col');
-    });
   }
 
   function useHint() {
@@ -220,7 +221,7 @@ export function render(root, ctx, params = {}) {
         <p>정답: <b class="hint-text">${esc(target)}</b></p>
       </section>
       <section class="card stack">
-        <div class="row between"><p class="word-title">${w.emoji ? `${w.emoji} ` : ''}${esc(w.word)}</p>${reportBtn}</div>
+        <div class="row" style="justify-content:flex-end">${reportBtn}</div><p class="word-title fit">${w.emoji ? `${w.emoji} ` : ''}${esc(w.word)}</p>
         <p><span class="muted small">${POS_KO[w.pos] || esc(w.pos)}</span> <b>${esc(w.meaning)}</b></p>
         ${sentenceHTML(w, w.answer, true)}
         <p class="translation">${esc(w.translation)}</p>
@@ -233,6 +234,7 @@ export function render(root, ctx, params = {}) {
       <div class="grow"></div>
       <button class="btn primary block" data-next>다음</button>`;
     bind();
+    fit(root);
     const nextBtn = root.querySelector('[data-next]');
     nextBtn.onclick = () => { s.disabled = null; showNext(); };
     nextBtn.focus();

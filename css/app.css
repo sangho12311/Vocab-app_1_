@@ -1,21 +1,21 @@
 /* 살구 곰 — light is default, dark via [data-theme=dark] or system setting when theme is auto. */
 :root {
   --bg: #fff6ec; --surface: #ffffff; --soft: #fde3c8; --soft-2: #f6cfa8;
-  --accent: #ff9f5a; --accent-ink: #4a2c14; --ink: #5a3e2b; --muted: #7d6150;
+  --accent: #ff9f5a; --accent-text: #a9480f; --accent-ink: #4a2c14; --ink: #5a3e2b; --muted: #7d6150;
   --good: #3f9b6b; --good-bg: #dff3e7; --bad: #c4553a; --bad-bg: #fde2da;
   --shadow: 0 3px 0 var(--soft-2);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
   --bg: #2a1f18; --surface: #3a2b21; --soft: #4a372a; --soft-2: #1f1611;
-  --accent: #ff9f5a; --accent-ink: #2a1608; --ink: #fbeee0; --muted: #d6bfa9;
+  --accent: #ff9f5a; --accent-text: #ffb27a; --accent-ink: #2a1608; --ink: #fbeee0; --muted: #d6bfa9;
   --good: #7fd3a3; --good-bg: #24402f; --bad: #ff9a85; --bad-bg: #4d2820;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #2a1f18; --surface: #3a2b21; --soft: #4a372a; --soft-2: #1f1611;
-    --accent: #ff9f5a; --accent-ink: #2a1608; --ink: #fbeee0; --muted: #d6bfa9;
+    --accent: #ff9f5a; --accent-text: #ffb27a; --accent-ink: #2a1608; --ink: #fbeee0; --muted: #d6bfa9;
     --good: #7fd3a3; --good-bg: #24402f; --bad: #ff9a85; --bad-bg: #4d2820;
     color-scheme: dark;
   }
@@ -81,15 +81,15 @@ p { margin: 0; }
 
 .sentence { font-size: 1.1875rem; line-height: 1.7; }
 .blank {
-  display: inline-block; min-width: var(--w, 4ch); padding: 0 .3rem; margin: 0 .15rem;
+  display: inline-block; min-width: min(var(--w, 4ch), calc(100% - .3rem)); max-width: calc(100% - .3rem); padding: 0 .3rem; margin: 0 .15rem;
   border-bottom: 3px solid var(--accent); text-align: center; white-space: nowrap; line-height: 1.3;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
-.blank.filled { font-family: inherit; font-weight: 800; color: var(--accent); }
+.blank.filled { font-family: inherit; font-weight: 800; color: var(--accent-text); }
 .translation { color: var(--muted); font-size: .9375rem; }
 .word-title { font-size: 2rem; font-weight: 800; line-height: 1.2; }
 
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
 .choices.one-col { grid-template-columns: 1fr; }
 .opt {
   min-height: 3.25rem; padding: .65rem .75rem; border: 2px solid transparent; border-radius: 1rem;
@@ -108,7 +108,7 @@ p { margin: 0; }
 .feedback { border-radius: 1.25rem; padding: 1rem; }
 .feedback.good { background: var(--good-bg); }
 .feedback.bad { background: var(--bad-bg); }
-.hint-text { font-weight: 700; color: var(--accent); }
+.hint-text { font-weight: 700; color: var(--accent-text); }
 
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
 .stat { background: var(--surface); border-radius: 1rem; padding: .75rem; box-shadow: var(--shadow); }

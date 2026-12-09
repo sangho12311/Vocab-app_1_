@@ -34,7 +34,7 @@ export function render(root, ctx, params = {}) {
       <h2>공부</h2>
       <label class="field"><span>하루 새 단어 목표</span>
         <input type="number" inputmode="numeric" min="5" max="200" step="5" value="${st.dailyGoal}" data-goal></label>
-      <p class="muted small">목표는 상한이 아니에요. 다 하면 [새 단어 10개 더]로 계속할 수 있어요.</p>
+      <p class="muted small">목표는 상한이 아니에요. 다 하면 [새 단어 10개 더] 버튼으로 계속할 수 있어요.</p>
       <label class="field"><span>시작 단계</span>
         <select data-level>${ctx.levels.map((l) => `<option value="${l.level}" ${l.level === st.startLevel ? 'selected' : ''} ${hasData.has(l.level) || l.level === st.startLevel ? '' : 'disabled'}>${l.level}단계 ${esc(l.name)}${hasData.has(l.level) ? '' : ' (준비 중)'}</option>`).join('')}</select></label>
       <div class="stack"><span>학습 방식</span>

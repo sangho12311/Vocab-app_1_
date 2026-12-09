@@ -67,6 +67,7 @@ async function loadWords(files) {
 async function start() {
   [ctx.manifest, ctx.levels] = await Promise.all([getJSON('data/manifest.json'), getJSON('data/levels.json')]);
   if (FIXTURE) {
+    if (params.get('fs')) document.documentElement.style.fontSize = `${params.get('fs')}%`; // simulate large phone text
     await loadWords([FIXTURE]);
     ctx.state = { ...defaultState(), onboarded: true, settings: { ...defaultState().settings, startLevel: 1, theme: params.get('theme') || 'auto' } };
   } else {

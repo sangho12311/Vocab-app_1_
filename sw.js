@@ -6,7 +6,7 @@ const CORE = [
   'js/core/date.js', 'js/core/srs.js', 'js/core/modes.js', 'js/core/hints.js', 'js/core/grade.js', 'js/core/choices.js',
   'js/core/queue.js', 'js/core/state.js', 'js/core/stats.js', 'js/core/leveltest.js', 'js/core/sentence.js',
   'js/ui/app.js', 'js/ui/home.js', 'js/ui/study.js', 'js/ui/stats.js', 'js/ui/settings.js', 'js/ui/onboarding.js',
-  'js/ui/bear.js', 'js/ui/sheet.js', 'js/ui/update.js',
+  'js/ui/bear.js', 'js/ui/sheet.js', 'js/ui/update.js', 'js/ui/fit.js',
   'data/manifest.json', 'data/levels.json', 'data/leveltest.json',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];

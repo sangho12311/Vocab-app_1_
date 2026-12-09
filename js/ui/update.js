@@ -20,7 +20,7 @@ export function setupUpdates(ctx) {
   }).catch(() => {}); // offline first load or unsupported: the app still works without the cache
 }
 
-function showBanner(ctx, worker) {
+export function showBanner(ctx, worker) {
   if (document.querySelector('.banner')) return;
   const backedUpToday = ctx.state?.lastBackup === ctx.today();
   const el = document.createElement('div');
