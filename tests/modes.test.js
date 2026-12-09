@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MODES, KIND, LISTEN, pickMode } from '../js/core/modes.js';
 import { writeHint } from '../js/core/hints.js';
 import { gradeTyped, expectedAnswer } from '../js/core/grade.js';
-import { pickDistractors } from '../js/core/choices.js';
+import { pickDistractors, matchCase } from '../js/core/choices.js';
 
 const RNGS = [0, 0.2, 0.4, 0.6, 0.8, 0.99].map((v) => () => v);
 const S = { silent: false, modes: 'auto' };
@@ -82,4 +82,9 @@ test('distractors skip identical values', () => {
   const d = pickDistractors(p[0], p, 'meaning', 3, RNGS[0]);
   assert.ok(!d.includes('같음'));
   assert.equal(new Set(d).size, 3);
+});
+
+test('matchCase capitalizes wrong options when the answer starts a sentence', () => {
+  assert.deepEqual(['library', 'Window'].map((o) => matchCase(o, 'Education')), ['Library', 'Window']);
+  assert.deepEqual(['library', 'Window'].map((o) => matchCase(o, 'education')), ['library', 'Window']);
 });

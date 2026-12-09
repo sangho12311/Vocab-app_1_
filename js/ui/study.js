@@ -6,7 +6,7 @@ import { applyAnswer, isDifficult } from '../core/srs.js';
 import { MODES, KIND, LISTEN, pickMode } from '../core/modes.js';
 import { writeHint, CHOICE_HINT_MAX, WRITE_HINT_MAX } from '../core/hints.js';
 import { gradeTyped, expectedAnswer } from '../core/grade.js';
-import { pickDistractors, shuffle } from '../core/choices.js';
+import { pickDistractors, shuffle, matchCase } from '../core/choices.js';
 import { nextItem, popItem, requeue, addMore, remainingNew } from '../core/queue.js';
 import { splitSentence } from '../core/sentence.js';
 import { fit } from './fit.js';
@@ -101,7 +101,7 @@ export function render(root, ctx, params = {}) {
     if (KIND[s.mode] === 'choice') {
       const field = OPTION_FIELD[s.mode];
       const correct = word[field];
-      s.options = shuffle([correct, ...pickDistractors(word, ctx.pool, field, 3)]);
+      s.options = shuffle([correct, ...pickDistractors(word, ctx.pool, field, 3).map((o) => (field === 'answer' ? matchCase(o, correct) : o))]);
       s.correctOption = correct;
     }
     renderQuiz();
@@ -202,7 +202,7 @@ export function render(root, ctx, params = {}) {
       log: [...ctx.state.log, entry],
       cards: { ...ctx.state.cards, [item.id]: applyAnswer(card, { correct, hintUsed: s.hint > 0, practice: item.practice }, ctx.today()) },
     };
-    next = popItem(next);
+    next = popItem(next, item);
     if (!correct) next = requeue(next, item.id);
     s.doneCount++;
     await ctx.commit(next);

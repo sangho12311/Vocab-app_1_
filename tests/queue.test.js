@@ -95,3 +95,20 @@ test('inputs are not mutated', () => {
   ensureDay(s, ids(10), T);
   assert.equal(s.day.date, null);
 });
+
+test('popItem removes the answered item even if the queue was rebuilt in between', () => {
+  const Y = '2026-12-08';
+  let s = ensureDay(base({ 2: card(Y), 3: card(Y) }, 2), ids(2, 10), Y);
+  s = { ...s, day: { ...s.day, queue: [{ id: 99, isNew: false, practice: true }, ...s.day.queue] } };
+  const shown = nextItem(s); // practice re-ask of 99, shown before midnight
+  s = ensureDay(s, ids(2, 10), T); // midnight: queue rebuilt without yesterday's practice
+  const before = s.day.queue;
+  s = popItem(s, shown);
+  assert.deepEqual(s.day.queue, before, 'no other item is dropped');
+  const fresh = nextItem(ensureDay(base({}, 2), ids(2, 10), T));
+  let t = ensureDay(base({}, 2), ids(2, 10), Y);
+  t = ensureDay({ ...t, day: { ...t.day } }, ids(2, 10), T);
+  t = popItem(t, fresh);
+  assert.ok(!t.day.queue.some((x) => x.id === fresh.id), 'answered new word leaves the rebuilt queue');
+  assert.equal(t.day.queue.length, 1);
+});

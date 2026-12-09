@@ -26,3 +26,7 @@ export function pickDistractors(word, pool, field, n = 3, rng = Math.random) {
   }
   return out;
 }
+
+// A sentence-start answer is capitalized; give the wrong options the same first letter case so case isn't a clue.
+export const matchCase = (option, answer) =>
+  /^\p{Lu}/u.test(answer) ? option[0].toUpperCase() + option.slice(1) : option;

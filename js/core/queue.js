@@ -46,10 +46,13 @@ export const requeue = (state, id) => ({
 
 export const nextItem = (state) => state.day.queue[0] ?? null;
 
-export function popItem(state) {
-  const [head, ...rest] = state.day.queue;
-  const counted = head && head.isNew && !head.practice ? 1 : 0;
-  return { ...state, day: { ...state.day, queue: rest, newDone: state.day.newDone + counted } };
+// Removes the item that was answered (not blindly the head: the day may have been rebuilt meanwhile).
+export function popItem(state, item = state.day.queue[0]) {
+  const i = item ? state.day.queue.findIndex((x) => x.id === item.id && x.practice === item.practice) : -1;
+  if (i < 0) return state;
+  const removed = state.day.queue[i];
+  const counted = removed.isNew && !removed.practice ? 1 : 0;
+  return { ...state, day: { ...state.day, queue: state.day.queue.filter((_, j) => j !== i), newDone: state.day.newDone + counted } };
 }
 
 export const remainingNew = (state, availableIds) => freshIds(state, availableIds).length;
